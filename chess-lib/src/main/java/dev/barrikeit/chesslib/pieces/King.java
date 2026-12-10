@@ -83,7 +83,7 @@ public class King implements Piece {
     Board board = gameSnapshotState.getBoard();
     if ((board.getAllOccupancy() & path.emptyMask()) != 0L) return null;
     for (Square square : path.attackCheckSquares()) {
-      if (gameSnapshotState.hasCheckFor(square)) return null;
+      if (gameSnapshotState.isSquareAttackedBy(square, side.flip())) return null;
     }
     Piece rook = board.getPiece(path.rookFrom());
     if (!(rook instanceof Rook)) return null;

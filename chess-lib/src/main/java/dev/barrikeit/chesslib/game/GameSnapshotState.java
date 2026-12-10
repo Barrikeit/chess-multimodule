@@ -7,7 +7,6 @@ import dev.barrikeit.chesslib.moves.AppliedMove;
 import dev.barrikeit.chesslib.moves.BoardMove;
 import dev.barrikeit.chesslib.moves.Capture;
 import dev.barrikeit.chesslib.moves.MoveEffect;
-import dev.barrikeit.chesslib.moves.Moves;
 import dev.barrikeit.chesslib.pieces.King;
 import dev.barrikeit.chesslib.pieces.Pawn;
 import dev.barrikeit.chesslib.pieces.Piece;
@@ -75,16 +74,13 @@ public class GameSnapshotState {
   public boolean hasCheckFor(Side side) {
     List<Square> kingSquares = board.find(King.class, side);
     if (kingSquares.isEmpty()) return false;
-    Square square = kingSquares.get(0);
-    return hasCheckFor(square);
+    return isSquareAttackedBy(kingSquares.get(0), side.flip());
   }
 
-  public boolean hasCheckFor(Square square) {
-    for (Piece piece : board.getPieces().values()) {
-      List<BoardMove> captures = piece.pseudoLegalMoves(this, true).stream()
-          .filter(move -> move.getPreMove() instanceof Capture)
-          .toList();
-      if (Moves.targetPositions(captures).contains(square)) return true;
+  /** Whether any piece of {@code attacker} attacks {@code square}, occupied or not. */
+  public boolean isSquareAttackedBy(Square square, Side attacker) {
+    for (Piece piece : board.pieces(attacker).values()) {
+      if (piece.attackedSquares(this).contains(square)) return true;
     }
     return false;
   }
@@ -97,7 +93,7 @@ public class GameSnapshotState {
 
   private List<BoardMove> applyCheckConstraints(List<BoardMove> moves) {
     return moves.stream()
-        .filter(move -> !tempGameState(move).hasCheckFor(move.getPiece().getSide()))
+        .filter(boardMove -> !tempGameState(boardMove).hasCheckFor(boardMove.getPiece().getSide()))
         .toList();
   }
 

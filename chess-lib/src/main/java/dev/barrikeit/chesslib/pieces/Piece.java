@@ -1,6 +1,7 @@
 package dev.barrikeit.chesslib.pieces;
 
 import dev.barrikeit.chesslib.Side;
+import dev.barrikeit.chesslib.Square;
 import dev.barrikeit.chesslib.game.GameSnapshotState;
 import dev.barrikeit.chesslib.moves.BoardMove;
 import java.util.List;
@@ -17,6 +18,14 @@ public interface Piece {
   /** List of all possible moves for this piece without applying pin / check constraints. */
   default List<BoardMove> pseudoLegalMoves(GameSnapshotState gameSnapshotState, boolean check) {
     return List.of();
+  }
+
+  /**
+   * Squares this piece attacks, whether or not anything is standing on them. For most pieces that
+   * is exactly where they could move; pawns override it (they move straight but attack diagonally).
+   */
+  default List<Square> attackedSquares(GameSnapshotState gameSnapshotState) {
+    return pseudoLegalMoves(gameSnapshotState, true).stream().map(BoardMove::getTo).toList();
   }
 
   /** Builds the piece for a FEN piece-placement letter (case encodes side, e.g. {@code 'P'}/{@code 'p'}). */

@@ -69,6 +69,21 @@ public class Pawn implements Piece {
     return result;
   }
 
+  @Override
+  public List<Square> attackedSquares(GameSnapshotState gameSnapshotState) {
+    Board board = gameSnapshotState.getBoard();
+    Square square = board.find(this);
+    if (square == null) return List.of();
+
+    int rankOffset = side == Side.WHITE ? 1 : -1;
+    List<Square> attacked = new ArrayList<>();
+    for (int fileOffset : new int[] {-1, 1}) {
+      Square target = board.getSquare(square.file() + fileOffset, square.rank() + rankOffset);
+      if (target != null) attacked.add(target);
+    }
+    return attacked;
+  }
+
   private BoardMove advanceSingle(Board board, Square square) {
     int rankOffset = side == Side.WHITE ? 1 : -1;
     Square target = board.getSquare(square.file(), square.rank() + rankOffset);
