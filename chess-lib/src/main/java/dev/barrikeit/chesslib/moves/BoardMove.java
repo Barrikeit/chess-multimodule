@@ -63,18 +63,19 @@ public class BoardMove {
     boolean isCapture = preMove instanceof Capture;
     String symbol;
     if (!(getPiece() instanceof Pawn)) {
-      symbol = useFigurineNotation ? getPiece().getFanSymbol() : getPiece().getFenSymbol();
+      // SAN piece letters are always uppercase, regardless of side - only FEN symbols are side-cased.
+      symbol = useFigurineNotation ? getPiece().getFanSymbol() : getPiece().getFenSymbol().toUpperCase();
     } else if (isCapture) {
-      symbol = getFrom().getFile().getNotation();
+      symbol = getFrom().getFile().getNotation().toLowerCase();
     } else {
       symbol = "";
     }
-    String file = ambiguity.contains(Ambiguity.AMBIGUOUS_FILE) ? getFrom().getFile().getNotation() : "";
+    String file = ambiguity.contains(Ambiguity.AMBIGUOUS_FILE) ? getFrom().getFile().getNotation().toLowerCase() : "";
     String rank = ambiguity.contains(Ambiguity.AMBIGUOUS_RANK) ? getFrom().getRank().getNotation() : "";
     String capture = isCapture ? "x" : "";
-    String promotion = consequence instanceof Promotion promo ? "=" + promo.piece().getFenSymbol() : "";
+    String promotion = consequence instanceof Promotion promo ? "=" + promo.piece().getFenSymbol().toUpperCase() : "";
 
-    return symbol + file + rank + capture + getTo() + promotion;
+    return symbol + file + rank + capture + getTo().name().toLowerCase() + promotion;
   }
 
   public enum Ambiguity {

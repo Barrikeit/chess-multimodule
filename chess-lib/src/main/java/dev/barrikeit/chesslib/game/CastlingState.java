@@ -31,13 +31,13 @@ public record CastlingState(Map<Side, CastlingInfo> states) {
     return states.get(side);
   }
 
-  public CastlingState apply(BoardMove boardMove) {
+  public CastlingState apply(BoardMove boardMove, CastlingRules rules) {
     Piece piece = boardMove.getPiece();
     Side side = piece.getSide();
     CastlingInfo state = states.get(side);
 
-    Square kingSideRookInitialSquare = side == Side.WHITE ? Square.H1 : Square.H8;
-    Square queenSideRookInitialSquare = side == Side.WHITE ? Square.A1 : Square.A8;
+    Square kingSideRookInitialSquare = rules.get(side, true).rookFrom();
+    Square queenSideRookInitialSquare = rules.get(side, false).rookFrom();
 
     CastlingInfo updated = new CastlingInfo(
         state.kingHasMoved() || piece instanceof King,
@@ -50,20 +50,22 @@ public record CastlingState(Map<Side, CastlingInfo> states) {
         Side.BLACK, side == Side.BLACK ? updated : states.get(Side.BLACK)));
   }
 
-  public static CastlingState from(Board board) {
-    Map<Square, Piece> white = board.pieces(Side.WHITE);
-    CastlingInfo whiteCastlingInfo = new CastlingInfo(
-        !(white.get(Square.E1) instanceof King),
-        !(white.get(Square.H1) instanceof Rook),
-        !(white.get(Square.A1) instanceof Rook));
-
-    Map<Square, Piece> black = board.pieces(Side.BLACK);
-    CastlingInfo blackCastlingInfo = new CastlingInfo(
-        !(black.get(Square.E8) instanceof King),
-        !(black.get(Square.H8) instanceof Rook),
-        !(black.get(Square.A8) instanceof Rook));
-
+  public static CastlingState from(Board board, CastlingRules rules) {
+    CastlingInfo whiteCastlingInfo = castlingInfoFor(board, Side.WHITE, rules);
+    CastlingInfo blackCastlingInfo = castlingInfoFor(board, Side.BLACK, rules);
     return new CastlingState(Map.of(Side.WHITE, whiteCastlingInfo, Side.BLACK, blackCastlingInfo));
+  }
+
+  private static CastlingInfo castlingInfoFor(Board board, Side side, CastlingRules rules) {
+    Map<Square, Piece> pieces = board.pieces(side);
+    Square kingSquare = rules.get(side, true).king();
+    Square kingSideRookSquare = rules.get(side, true).rookFrom();
+    Square queenSideRookSquare = rules.get(side, false).rookFrom();
+
+    return new CastlingInfo(
+        !(pieces.get(kingSquare) instanceof King),
+        !(pieces.get(kingSideRookSquare) instanceof Rook),
+        !(pieces.get(queenSideRookSquare) instanceof Rook));
   }
 
   /** Parses a FEN castling-availability field (e.g. {@code "KQkq"}, {@code "Kq"}, {@code "-"}). */

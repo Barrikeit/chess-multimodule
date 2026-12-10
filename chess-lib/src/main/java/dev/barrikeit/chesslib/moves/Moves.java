@@ -1,5 +1,6 @@
 package dev.barrikeit.chesslib.moves;
 
+import dev.barrikeit.chesslib.Bitboard;
 import dev.barrikeit.chesslib.Board;
 import dev.barrikeit.chesslib.Square;
 import dev.barrikeit.chesslib.game.GameSnapshotState;
@@ -30,36 +31,45 @@ public final class Moves {
     return new BoardMove(new Move(piece, square, target), preMove, null);
   }
 
-  /** All the moves in every given direction for a piece, stopping at the first blocking piece. */
+  /**
+   * All the moves in every given direction for a sliding piece (rook/bishop/queen), stopping at
+   * the first blocking piece. Computed in O(1) per line via Hyperbola Quintessence ({@link
+   * Bitboard#fileAttacks}/{@code rankAttacks}/{@code diagA1H8Attacks}/{@code diagH1A8Attacks})
+   * rather than stepping - {@code directions} is only used to decide which pair of lines (the
+   * orthogonal file+rank pair, the diagonal pair, or both) applies; every caller (Rook/Bishop/
+   * Queen) always passes a complete pair, never a partial subset.
+   */
   public static List<BoardMove> lineMoves(Piece piece, GameSnapshotState gameSnapshotState, List<Offset> directions) {
     Board board = gameSnapshotState.getBoard();
     Square square = board.find(piece);
     if (square == null) return List.of();
 
-    List<BoardMove> moves = new ArrayList<>();
-    for (Offset offset : directions) {
-      moves.addAll(lineMoves(board, piece, square, offset.getFileOffset(), offset.getRankOffset()));
+    boolean wantsOrthogonal = directions.stream().anyMatch(o -> o.getFileOffset() == 0 || o.getRankOffset() == 0);
+    boolean wantsDiagonal = directions.stream().anyMatch(o -> o.getFileOffset() != 0 && o.getRankOffset() != 0);
+
+    long occupancy = board.getAllOccupancy();
+    long attacks = 0L;
+    if (wantsOrthogonal) {
+      attacks |= Bitboard.fileAttacks(square, occupancy) | Bitboard.rankAttacks(square, occupancy);
     }
-    return moves;
+    if (wantsDiagonal) {
+      attacks |= Bitboard.diagA1H8Attacks(square, occupancy) | Bitboard.diagH1A8Attacks(square, occupancy);
+    }
+    attacks &= ~board.getOccupancy(piece.getSide());
+
+    return toBoardMoves(board, piece, square, attacks);
   }
 
-  private static List<BoardMove> lineMoves(Board board, Piece piece, Square square, int deltaFile, int deltaRank) {
+  private static List<BoardMove> toBoardMoves(Board board, Piece piece, Square from, long targetSquares) {
     List<BoardMove> moves = new ArrayList<>();
-    int i = 0;
-    while (true) {
-      i++;
-      Square target = board.getSquare(square.file() + deltaFile * i, square.rank() + deltaRank * i);
-      if (target == null) break;
-      if (board.hasPiece(target, piece.getSide())) break;
-
-      Move move = new Move(piece, square, target);
+    long remaining = targetSquares;
+    while (remaining != 0L) {
+      int index = Bitboard.bitScanForward(remaining);
+      Square target = Square.allSquares[index];
+      Move move = new Move(piece, from, target);
       Piece targetPiece = board.getPiece(target);
-      if (targetPiece == null) {
-        moves.add(new BoardMove(move));
-        continue;
-      }
-      moves.add(new BoardMove(move, new Capture(targetPiece, target), null));
-      break;
+      moves.add(targetPiece == null ? new BoardMove(move) : new BoardMove(move, new Capture(targetPiece, target), null));
+      remaining = Bitboard.extractLsb(remaining);
     }
     return moves;
   }

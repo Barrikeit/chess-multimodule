@@ -13,6 +13,7 @@ import dev.barrikeit.chesslib.pieces.Pawn;
 import dev.barrikeit.chesslib.pieces.Piece;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -38,13 +39,25 @@ public class GameSnapshotState {
   @Builder.Default private final List<Piece> capturedPieces = List.of();
   @Builder.Default private final int halfMoveClock = 0;
   @Builder.Default private final int fullMoveNumber = 1;
+  @Builder.Default private final CastlingRules castlingRules = CastlingRules.standard();
   private final CastlingState castlingState;
   private final AppliedMove lastMove;
   private final AppliedMove move;
 
   public static GameSnapshotState newGame() {
     Board board = new Board();
-    return GameSnapshotState.builder().board(board).castlingState(CastlingState.from(board)).build();
+    CastlingRules rules = CastlingRules.standard();
+    return GameSnapshotState.builder().board(board).castlingRules(rules).castlingState(CastlingState.from(board, rules)).build();
+  }
+
+  /** A game starting from a randomly-generated Chess960 back-rank arrangement. */
+  public static GameSnapshotState newChess960Game(Random random) {
+    Chess960.Position position = Chess960.randomStartingPosition(random);
+    Board board = new Board(position.pieces());
+    CastlingRules rules = CastlingRules.chess960(
+        position.whiteKing(), position.whiteRookOO(), position.whiteRookOOO(),
+        position.blackKing(), position.blackRookOO(), position.blackRookOOO());
+    return GameSnapshotState.builder().board(board).castlingRules(rules).castlingState(CastlingState.from(board, rules)).build();
   }
 
   public int getScore() {
@@ -134,7 +147,7 @@ public class GameSnapshotState {
         .move(null)
         .lastMove(appliedMove)
         .capturedPieces(newCapturedPieces)
-        .castlingState(castlingState.apply(boardMove))
+        .castlingState(castlingState.apply(boardMove, castlingRules))
         .halfMoveClock(newHalfMoveClock)
         .fullMoveNumber(newFullMoveNumber)
         .build();

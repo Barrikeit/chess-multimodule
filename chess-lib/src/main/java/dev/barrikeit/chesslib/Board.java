@@ -71,8 +71,15 @@ public final class Board {
   }
 
   public boolean hasPiece(Square square, Side side) {
-    long occupancy = side == Side.WHITE ? whiteOccupancy : blackOccupancy;
-    return (occupancy & square.getBitboard()) != 0L;
+    return (getOccupancy(side) & square.getBitboard()) != 0L;
+  }
+
+  public long getOccupancy(Side side) {
+    return side == Side.WHITE ? whiteOccupancy : blackOccupancy;
+  }
+
+  public long getAllOccupancy() {
+    return whiteOccupancy | blackOccupancy;
   }
 
   /** Bounds-safe square lookup for move-generation stepping; {@code null} if off the board. */

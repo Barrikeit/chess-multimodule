@@ -1,16 +1,15 @@
 package dev.barrikeit.chesslib.pieces;
 
 import dev.barrikeit.chesslib.Board;
-import dev.barrikeit.chesslib.File;
-import dev.barrikeit.chesslib.Rank;
 import dev.barrikeit.chesslib.Side;
 import dev.barrikeit.chesslib.Square;
+import dev.barrikeit.chesslib.game.CastlingRules;
 import dev.barrikeit.chesslib.game.GameSnapshotState;
 import dev.barrikeit.chesslib.moves.BoardMove;
 import dev.barrikeit.chesslib.moves.KingSideCastle;
-import dev.barrikeit.chesslib.moves.Move;
 import dev.barrikeit.chesslib.moves.Moves;
 import dev.barrikeit.chesslib.moves.QueenSideCastle;
+import dev.barrikeit.chesslib.moves.SimpleMove;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -71,41 +70,27 @@ public class King implements Piece {
   private BoardMove castleKingSide(GameSnapshotState gameSnapshotState) {
     if (gameSnapshotState.hasCheck()) return null;
     if (!gameSnapshotState.getCastlingState().get(side).canCastleKingSide()) return null;
-
-    Board board = gameSnapshotState.getBoard();
-    Rank rank = side == Side.WHITE ? Rank.ONE : Rank.EIGHT;
-    Square eSquare = Square.from(File.E, rank);
-    Square fSquare = Square.from(File.F, rank);
-    Square gSquare = Square.from(File.G, rank);
-    Square hSquare = Square.from(File.H, rank);
-    if (board.getPiece(fSquare) != null || board.getPiece(gSquare) != null) return null;
-    if (gameSnapshotState.hasCheckFor(fSquare) || gameSnapshotState.hasCheckFor(gSquare)) return null;
-    if (!(board.getPiece(hSquare) instanceof Rook)) return null;
-
-    return new BoardMove(
-        new KingSideCastle(this, eSquare, gSquare),
-        null,
-        new Move(board.getPiece(hSquare), hSquare, fSquare));
+    return castle(gameSnapshotState, gameSnapshotState.getCastlingRules().get(side, true), true);
   }
 
   private BoardMove castleQueenSide(GameSnapshotState gameSnapshotState) {
     if (gameSnapshotState.hasCheck()) return null;
     if (!gameSnapshotState.getCastlingState().get(side).canCastleQueenSide()) return null;
+    return castle(gameSnapshotState, gameSnapshotState.getCastlingRules().get(side, false), false);
+  }
 
+  private BoardMove castle(GameSnapshotState gameSnapshotState, CastlingRules.CastlePath path, boolean kingSide) {
     Board board = gameSnapshotState.getBoard();
-    Rank rank = side == Side.WHITE ? Rank.ONE : Rank.EIGHT;
-    Square eSquare = Square.from(File.E, rank);
-    Square dSquare = Square.from(File.D, rank);
-    Square cSquare = Square.from(File.C, rank);
-    Square bSquare = Square.from(File.B, rank);
-    Square aSquare = Square.from(File.A, rank);
-    if (board.getPiece(dSquare) != null || board.getPiece(cSquare) != null || board.getPiece(bSquare) != null) return null;
-    if (gameSnapshotState.hasCheckFor(dSquare) || gameSnapshotState.hasCheckFor(cSquare)) return null;
-    if (!(board.getPiece(aSquare) instanceof Rook)) return null;
+    if ((board.getAllOccupancy() & path.emptyMask()) != 0L) return null;
+    for (Square square : path.attackCheckSquares()) {
+      if (gameSnapshotState.hasCheckFor(square)) return null;
+    }
+    Piece rook = board.getPiece(path.rookFrom());
+    if (!(rook instanceof Rook)) return null;
 
-    return new BoardMove(
-        new QueenSideCastle(this, eSquare, cSquare),
-        null,
-        new Move(board.getPiece(aSquare), aSquare, dSquare));
+    SimpleMove kingMove = kingSide
+        ? new KingSideCastle(this, path.king(), path.kingTarget(), rook, path.rookFrom(), path.rookTarget())
+        : new QueenSideCastle(this, path.king(), path.kingTarget(), rook, path.rookFrom(), path.rookTarget());
+    return new BoardMove(kingMove);
   }
 }
