@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:2345/generic
+    url: jdbc:postgresql://localhost:2345/chessdb
     driverClassName: org.postgresql.Driver
     username: user
     password: "pass"
@@ -10,6 +10,7 @@ spring:
       minimum-idle: 5
       maximum-pool-size: 10
       datasource-properties:
+        currentSchema: chessdb # search_path of every connection, wins over the one set on the role
         includeSynonyms: false
         logServerErrorDetail: false # the detail of a duplicate key contains the email
   jpa:
@@ -23,7 +24,7 @@ spring:
         synonyms: false
         format_sql: true
         show_sql: true
-        default_schema: generic # or set the search_path in the database for the user
+        default_schema: chessdb
         generate_statistics: false
         enable_lazy_load_no_trans: true
         id:

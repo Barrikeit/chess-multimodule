@@ -3,6 +3,7 @@ spring:
     enabled: true
     locations: classpath:db
     table: flyway_schema_history
+    default-schema: chessdb # created if it does not exist
     validate-on-migrate: true
     baseline-on-migrate: true
     ignore-migration-patterns: '*:missing'

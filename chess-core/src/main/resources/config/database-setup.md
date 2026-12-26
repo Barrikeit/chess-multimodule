@@ -1,18 +1,21 @@
 # Base de datos Local usando PostgreSQL
 
 Para ello nos tendremos que conectar a la bbdd genérica de postgres usando `psql`, crearemos la
-bbdd de este proyecto llamada `generic` y nos conectaremos a ella, creamos un usuario llamado
-`user` con ciertos permisos y creamos un esquema con el mismo nombre para ese usuario e indicamos
-que lo utilice como default en vez de el esquema `public`.
+bbdd de este proyecto llamada `chessdb`, que se deja vacía, y un usuario llamado `user` con ciertos
+permisos. El esquema `chessdb`, la extensión `unaccent` y las tablas los crea `chess-rest` la primera
+vez que arranca, por lo que hay que arrancarlo antes que `chess-ws`.
+
+La aplicación indica en su propia conexión que se use el esquema `chessdb` en vez de `public`. No
+hay que cambiar el `search_path` del usuario: afectaría a las demás bbdd del servidor.
 
 La configuración de conexión de la aplicación (ver `application.yml`) espera:
 
 - **Host:** `localhost`
 - **Puerto:** `2345`
-- **Base de datos:** `generic`
+- **Base de datos:** `chessdb`
 - **Usuario:** `user`
 - **Password:** `pass`
-- **Schema:** `generic`
+- **Schema:** `chessdb`
 
 ---
 
@@ -31,7 +34,7 @@ que el puerto sea `2345` durante la instalación.
    ```
 4. Acepta y cierra las ventanas.
 
-### Crear la base de datos, usuario y esquema
+### Crear la base de datos y el usuario
 
 Abre una consola de PowerShell y ejecuta los siguientes comandos en orden:
 
@@ -40,20 +43,18 @@ psql -U postgres -h localhost -p 2345
 ```
 
 ```sql
-CREATE DATABASE generic;
-\c generic
+CREATE DATABASE chessdb;
+-- Solo si el usuario no existe todavía en el servidor
 CREATE ROLE "user" WITH LOGIN PASSWORD 'pass' SUPERUSER CREATEDB CREATEROLE INHERIT REPLICATION BYPASSRLS CONNECTION LIMIT -1;
-CREATE SCHEMA IF NOT EXISTS generic AUTHORIZATION "user";
-ALTER ROLE "user" SET search_path TO generic;
-CREATE EXTENSION IF NOT EXISTS unaccent;
-ALTER EXTENSION unaccent SET SCHEMA generic;
 ```
 
 ### Conectarse con el nuevo usuario
 
 ```powershell
-psql -U user -d generic -h localhost -p 2345
+psql -U user -d chessdb -h localhost -p 2345
 ```
+
+Después de arrancar `chess-rest`, las tablas se ven con `\dt chessdb.*`.
 
 ---
 
@@ -65,21 +66,16 @@ docker pull postgres:17.5-alpine
 docker run -d --name postgres_db \
   -e POSTGRES_USER=user \
   -e POSTGRES_PASSWORD=pass \
-  -e POSTGRES_DB=generic \
+  -e POSTGRES_DB=chessdb \
   -p 2345:5432 \
   postgres:17.5-alpine
 
 docker ps
 
-docker exec -it postgres_db psql -U user -d generic
+docker exec -it postgres_db psql -U user -d chessdb
 ```
 
-```sql
-CREATE SCHEMA IF NOT EXISTS generic;
-ALTER ROLE "user" SET search_path TO generic, public;
-CREATE EXTENSION IF NOT EXISTS unaccent;
-ALTER EXTENSION unaccent SET SCHEMA generic;
-```
+La base de datos `chessdb` y el usuario `user` ya quedan creados, no hay que ejecutar nada más.
 
 ---
 
@@ -98,7 +94,7 @@ container image pull docker.io/library/postgres:18-alpine
 container run -d --name postgres_db \
   -e POSTGRES_USER=user \
   -e POSTGRES_PASSWORD=pass \
-  -e POSTGRES_DB=generic \
+  -e POSTGRES_DB=chessdb \
   -p 2345:5432 \
   postgres:18-alpine
 
@@ -106,15 +102,10 @@ container run -d --name postgres_db \
 container list
 
 # Conectar al contenedor usando el nuevo usuario
-container exec -it postgres_db psql -U user -d generic
+container exec -it postgres_db psql -U user -d chessdb
 ```
 
-```sql
-CREATE SCHEMA IF NOT EXISTS generic;
-ALTER ROLE "user" SET search_path TO generic, public;
-CREATE EXTENSION IF NOT EXISTS unaccent;
-ALTER EXTENSION unaccent SET SCHEMA generic;
-```
+La base de datos `chessdb` y el usuario `user` ya quedan creados, no hay que ejecutar nada más.
 
 ### Notas sobre `container` CLI
 
@@ -132,7 +123,7 @@ ALTER EXTENSION unaccent SET SCHEMA generic;
   container run -d --name postgres_db \
     -e POSTGRES_USER=user \
     -e POSTGRES_PASSWORD=pass \
-    -e POSTGRES_DB=generic \
+    -e POSTGRES_DB=chessdb \
     -p 2345:5432 \
     --volume postgres_data:/var/lib/postgresql/data \
     postgres:18-alpine
