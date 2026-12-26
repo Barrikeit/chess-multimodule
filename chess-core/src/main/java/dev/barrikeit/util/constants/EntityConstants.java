@@ -16,6 +16,11 @@ public class EntityConstants {
   public static final String USERS = "users";
   public static final String USER_SECURITY = "user_security";
   public static final String USER_SESSIONS = "user_sessions";
+  public static final String USER_RATINGS = "user_ratings";
+  public static final String GAMES = "games";
+  public static final String CHALLENGES = "challenges";
+  public static final String PUZZLES = "puzzles";
+  public static final String USER_PUZZLES = "user_puzzles";
 
   // columns
   public static final String ID = "id";
@@ -52,4 +57,45 @@ public class EntityConstants {
   public static final String ISSUED_AT = "issued_at";
   public static final String EXPIRES_AT = "expires_at";
   public static final String TOKEN_TYPE = "token_type";
+
+  // games / challenges / ratings / puzzles
+  public static final String ID_WHITE = "id_white";
+  public static final String ID_BLACK = "id_black";
+  public static final String ID_CREATOR = "id_creator";
+  public static final String ID_OPPONENT = "id_opponent";
+  public static final String ID_GAME = "id_game";
+  public static final String ID_REMATCH_OF = "id_rematch_of";
+  public static final String ID_PUZZLE = "id_puzzle";
+  public static final String TIME_CONTROL = "time_control";
+  public static final String CATEGORY = "category";
+  public static final String VARIANT = "variant";
+  public static final String COLOR = "color";
+  public static final String RATED = "rated";
+  public static final String INITIAL_FEN = "initial_fen";
+  public static final String STATUS = "status";
+  public static final String RESULT = "result";
+  public static final String TERMINATION = "termination";
+  public static final String STARTED_AT = "started_at";
+  public static final String ENDED_AT = "ended_at";
+  public static final String PGN = "pgn";
+  public static final String PLY_COUNT = "ply_count";
+  public static final String WHITE_RATING_BEFORE = "white_rating_before";
+  public static final String WHITE_RATING_AFTER = "white_rating_after";
+  public static final String BLACK_RATING_BEFORE = "black_rating_before";
+  public static final String BLACK_RATING_AFTER = "black_rating_after";
+  public static final String MIN_RATING = "min_rating";
+  public static final String MAX_RATING = "max_rating";
+  public static final String CREATED_AT = "created_at";
+  public static final String UPDATED_AT = "updated_at";
+  public static final String RATING = "rating";
+  public static final String GAMES_PLAYED = "games_played";
+  public static final String DESCRIPTION = "description";
+  public static final String FEN = "fen";
+  public static final String SETUP_MOVE = "setup_move";
+  public static final String SOLUTION = "solution";
+  public static final String THEMES = "themes";
+  public static final String SOLVED = "solved";
+  public static final String ATTEMPTS = "attempts";
+  public static final String FIRST_SOLVED_AT = "first_solved_at";
+  public static final String LAST_ATTEMPT_AT = "last_attempt_at";
 }

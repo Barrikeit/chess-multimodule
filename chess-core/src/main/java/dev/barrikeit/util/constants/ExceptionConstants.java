@@ -48,4 +48,26 @@ public class ExceptionConstants {
   public static final String ERROR_USER_EMAIL_ALREADY_EXISTS = "";
   public static final String ERROR_USER_DEACTIVATE_HIMSELF = "";
   public static final String ERROR_USER_ALREADY_ENABLED = "";
+
+  // Chess engine / games
+  public static final String ERROR_INVALID_SQUARE = "Invalid square: {0}";
+  public static final String ERROR_ILLEGAL_MOVE = "Illegal move: {0}";
+  public static final String ERROR_PROMOTION_REQUIRED = "A promotion piece (q, r, b or n) is required for {0}";
+  public static final String ERROR_GAME_OVER = "The game is already over";
+  public static final String ERROR_NOT_YOUR_TURN = "It is not your turn";
+  public static final String ERROR_NOT_A_PLAYER = "You are not playing in game {0}";
+  public static final String ERROR_INVALID_TIME_CONTROL = "Invalid time control: {0}";
+  public static final String ERROR_ALREADY_IN_GAME = "{0} is already playing a game";
+  public static final String ERROR_GAME_ALREADY_FINISHED = "Game {0} has already finished";
+  // Challenges
+  public static final String ERROR_CHALLENGE_NOT_OPEN = "Challenge {0} is no longer open";
+  public static final String ERROR_CHALLENGE_OWN = "You cannot accept your own challenge";
+  public static final String ERROR_CHALLENGE_NOT_FOR_YOU = "Challenge {0} was sent to another player";
+  public static final String ERROR_CHALLENGE_RATING_RANGE = "Your rating is outside the range of challenge {0}";
+  public static final String ERROR_CHALLENGE_ALREADY_OPEN = "You already have an open challenge";
+  public static final String ERROR_CHALLENGE_NOT_OWNER = "Only the creator can cancel challenge {0}";
+  public static final String ERROR_REMATCH_NOT_ALLOWED = "Game {0} cannot be rematched";
+  public static final String ERROR_ADMIN_ONLY = "Only administrators can do this";
+  // Puzzles
+  public static final String ERROR_PUZZLE_INVALID = "Invalid puzzle: {0}";
 }

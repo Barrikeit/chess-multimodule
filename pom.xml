@@ -72,6 +72,12 @@
             </dependency>
 
             <dependency>
+                <groupId>dev.barrikeit</groupId>
+                <artifactId>chess-lib</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-common</artifactId>
                 <version>${spring-doc.version}</version>

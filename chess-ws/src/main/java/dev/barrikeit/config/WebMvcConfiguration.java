@@ -58,7 +58,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
 
   @Override
   public void configureDefaultServletHandling(DefaultServletHandlerConfigurer configurer) {
-    configurer.enable(ConfigurationConstants.DEFAULT_SERVLET_NAME);
+    configurer.enable();
   }
 
   /** LocaleConfiguration */

@@ -15,9 +15,9 @@ import org.springframework.boot.web.servlet.support.SpringBootServletInitializer
   ApplicationProperties.ServerProperties.class,
   ApplicationProperties.MailProperties.class,
 })
-public class GenericRestApplication extends SpringBootServletInitializer {
+public class ChessWsApplication extends SpringBootServletInitializer {
   public static void main(String[] args) {
     LoggerConfig.configure();
-    SpringApplication.run(GenericRestApplication.class, args);
+    SpringApplication.run(ChessWsApplication.class, args);
   }
 }

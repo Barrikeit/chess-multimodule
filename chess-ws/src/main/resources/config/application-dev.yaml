@@ -13,7 +13,7 @@ server:
 security:
   cors:
     allowed:
-      origins: http://localhost:9891,http://localhost:4200,http://localhost:63342
+      origins: http://localhost:9892,http://localhost:4200,http://localhost:63342
   jwt:
     expiration: 86400
     expiration-refresh: 86400
