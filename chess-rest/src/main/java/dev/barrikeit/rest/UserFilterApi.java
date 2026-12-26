@@ -2,6 +2,7 @@ package dev.barrikeit.rest;
 
 import dev.barrikeit.rest.Response;
 import dev.barrikeit.service.dto.UserDto;
+import dev.barrikeit.util.validation.SearchParams;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -30,6 +31,7 @@ public interface UserFilterApi {
   Response<Page<UserDto>> findAllFiltered(
       @Parameter(hidden = true) @PageableDefault(size = 20) Pageable page,
       @Parameter(description = "Search query", required = false)
-          @RequestParam(required = false, defaultValue = "")
+          @RequestParam(name = "search", required = false, defaultValue = "")
+          @SearchParams(message = "Search must be written as field:value.")
           String search);
 }

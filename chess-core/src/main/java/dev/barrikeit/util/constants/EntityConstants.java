@@ -45,7 +45,10 @@ public class EntityConstants {
   public static final String SURNAME1 = "surname1";
   public static final String SURNAME2 = "surname2";
   public static final String REGISTRATION_DATE = "registration_date";
-  public static final String VERIFICATION_TOKEN = "verification_token";
+  public static final String EMAIL_VERIFIED = "email_verified";
+  public static final String VERIFICATION_CODE_HASH = "verification_code_hash";
+  public static final String VERIFICATION_SENT_AT = "verification_sent_at";
+  public static final String VERIFICATION_ATTEMPTS = "verification_attempts";
   public static final String ENABLED = "enabled";
   public static final String LOGIN_ATTEMPTS = "login_attempts";
   public static final String LOGIN_DATE = "login_date";

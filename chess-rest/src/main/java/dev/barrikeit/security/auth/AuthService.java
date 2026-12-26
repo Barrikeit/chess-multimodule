@@ -1,62 +1,72 @@
 package dev.barrikeit.security.auth;
 
-import dev.barrikeit.security.config.SecurityProperties;
 import dev.barrikeit.security.rest.dto.JwtDto;
-import dev.barrikeit.security.rest.dto.RegisterDto;
 import dev.barrikeit.security.service.UserSessionService;
 import dev.barrikeit.security.util.JwtUtil;
-import dev.barrikeit.service.dto.RoleDto;
-import dev.barrikeit.service.dto.UserDto;
-import java.util.Set;
+import dev.barrikeit.service.EmailService;
+import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.web.authentication.session.SessionAuthenticationException;
 import org.springframework.stereotype.Service;
 
 /**
- * Application authentication service.
+ * Application authentication service: accounts are handled by {@link BasicUserDetailsService} and
+ * sessions by {@link SessionService}.
  *
- * <p>Extends the core {@link dev.barrikeit.security.service.AuthService} — {@code login}, {@code
- * logout} and {@code refresh} are inherited unchanged (brute-force lockout lives in {@link
- * BasicUserDetailsService#authenticate}). Only the application-specific behaviour is added:
- * registration with email + verification token, email verification, and session check.
+ * <p>It does not extend core's {@code AuthService}, whose refresh and logout need an access token
+ * that is still valid and whose session limit counts expired sessions. Bean name {@code
+ * authService} suppresses that one via {@code @ConditionalOnMissingBean(name="authService")}.
  *
- * <p>Bean name {@code authService} suppresses core's auto-configured default via {@code
- * @ConditionalOnMissingBean(name="authService")}.
+ * <p>Emails are sent here, after the transaction that stored the code has ended.
  */
 @Service
-public class AuthService extends dev.barrikeit.security.service.AuthService {
+@RequiredArgsConstructor
+public class AuthService {
 
   private final BasicUserDetailsService userDetailsService;
+  private final SessionService sessions;
   private final UserSessionService sessionService;
   private final JwtUtil jwtUtil;
+  private final Optional<EmailService> emailService;
 
-  public AuthService(
-      SecurityProperties securityProperties,
-      BasicUserDetailsService userDetailsService,
-      UserSessionService sessionService,
-      JwtUtil jwtUtil) {
-    super(securityProperties, userDetailsService, sessionService, jwtUtil);
-    this.userDetailsService = userDetailsService;
-    this.sessionService = sessionService;
-    this.jwtUtil = jwtUtil;
+  public void register(RegisterRequest request) {
+    String code;
+    try {
+      code = userDetailsService.register(request);
+    } catch (DataIntegrityViolationException e) {
+      // Someone else registered the same name or email at the same moment
+      userDetailsService.checkAvailable(request);
+      throw e;
+    }
+    emailService.ifPresent(
+        es -> es.sendVerificationCode(request.email(), request.username(), code));
   }
 
-  /** Registers a new user with the default role, returning a URL-safe verification token. */
-  @Override
-  public String register(RegisterDto registerDto) {
-    UserDto userDto =
-        UserDto.builder()
-            .username(registerDto.getUsername())
-            .email(registerDto.getEmail())
-            .password(registerDto.getPassword())
-            .roles(Set.of(RoleDto.builder().code("US").build()))
-            .build();
-    return userDetailsService.register(userDto);
+  public void verify(VerifyRequest request) {
+    userDetailsService.verify(request.username(), request.code());
   }
 
-  /** Verifies and activates a user account using a verification token. */
-  public void verify(String verificationToken) {
-    userDetailsService.verify(verificationToken);
+  public void resendCode(String username) {
+    userDetailsService
+        .renewCode(username)
+        .ifPresent(
+            c ->
+                emailService.ifPresent(
+                    es -> es.sendVerificationCode(c.email(), c.username(), c.code())));
+  }
+
+  public JwtDto login(LoginRequest request) {
+    return sessions.open(userDetailsService.authenticate(request.username(), request.password()));
+  }
+
+  public JwtDto refresh(String refreshToken) {
+    return sessions.renew(refreshToken);
+  }
+
+  public void logout(String token) {
+    sessions.close(token);
   }
 
   /** Validates that an access token's session is still active (not revoked). */

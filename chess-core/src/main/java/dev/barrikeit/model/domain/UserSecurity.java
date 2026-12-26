@@ -38,8 +38,20 @@ public class UserSecurity extends GenericMappedEntity<UUID, User> {
       columnDefinition = EntityConstants.DATE_COLUMN_DEFINITION)
   private OffsetDateTime registrationDate;
 
-  @Column(name = EntityConstants.VERIFICATION_TOKEN, length = 20)
-  private String verificationToken;
+  /** Tells an account that never confirmed its email from one that was disabled later. */
+  @Column(name = EntityConstants.EMAIL_VERIFIED, nullable = false)
+  private boolean emailVerified = false;
+
+  @Column(name = EntityConstants.VERIFICATION_CODE_HASH)
+  private String verificationCodeHash;
+
+  @Column(
+      name = EntityConstants.VERIFICATION_SENT_AT,
+      columnDefinition = EntityConstants.DATE_COLUMN_DEFINITION)
+  private OffsetDateTime verificationSentAt;
+
+  @Column(name = EntityConstants.VERIFICATION_ATTEMPTS, nullable = false)
+  private int verificationAttempts = 0;
 
   @NotNull
   @Column(name = EntityConstants.ENABLED, nullable = false)

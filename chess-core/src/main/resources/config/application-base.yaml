@@ -11,6 +11,7 @@ spring:
       maximum-pool-size: 10
       datasource-properties:
         includeSynonyms: false
+        logServerErrorDetail: false # the detail of a duplicate key contains the email
   jpa:
     database: POSTGRESQL
     generate-ddl: false

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,13 +36,14 @@ public class UserCrudController extends GenericController<User, UUID, UserDto>
 
   @Override
   @GetMapping("/id/{id}")
-  public Response<UserDto> findById(@PathVariable("id") UUID id) {
-    return Response.ok(service.find(id));
+  public Response<UserDto> findById(Authentication viewer, @PathVariable("id") UUID id) {
+    return Response.ok(service.find(id).visibleTo(viewer));
   }
 
   @Override
   @GetMapping("/{username}")
-  public Response<UserDto> findByUsername(@PathVariable("username") String username) {
-    return Response.ok(service.findByUsername(username));
+  public Response<UserDto> findByUsername(
+      Authentication viewer, @PathVariable("username") String username) {
+    return Response.ok(service.findByUsername(username).visibleTo(viewer));
   }
 }

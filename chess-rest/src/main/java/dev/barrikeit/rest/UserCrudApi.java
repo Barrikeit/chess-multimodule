@@ -3,6 +3,7 @@ package dev.barrikeit.rest;
 import dev.barrikeit.rest.Response;
 import dev.barrikeit.service.dto.UserDto;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -10,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,7 +32,8 @@ public interface UserCrudApi {
       description = "Found",
       content = @Content(schema = @Schema(implementation = UserDto.class)))
   @GetMapping("/id/{id}")
-  Response<UserDto> findById(@PathVariable("id") UUID id);
+  Response<UserDto> findById(
+      @Parameter(hidden = true) Authentication viewer, @PathVariable("id") UUID id);
 
   @Operation(summary = "Find user by username")
   @ApiResponse(
@@ -38,5 +41,6 @@ public interface UserCrudApi {
       description = "Found",
       content = @Content(schema = @Schema(implementation = UserDto.class)))
   @GetMapping("/{username}")
-  Response<UserDto> findByUsername(@PathVariable("username") String username);
+  Response<UserDto> findByUsername(
+      @Parameter(hidden = true) Authentication viewer, @PathVariable("username") String username);
 }

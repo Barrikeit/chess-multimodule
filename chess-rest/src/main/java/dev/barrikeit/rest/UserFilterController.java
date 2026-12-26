@@ -1,25 +1,25 @@
 package dev.barrikeit.rest;
 
-import dev.barrikeit.model.domain.User;
-import dev.barrikeit.rest.base.FilterBaseController;
 import dev.barrikeit.service.UserFilterService;
 import dev.barrikeit.service.dto.UserDto;
-import dev.barrikeit.service.filter.UserFilter;
-import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.RequestMapping;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.RestController;
 
-@Slf4j
+/**
+ * Does not extend core's {@code FilterBaseController}: that one is compiled without parameter names
+ * and does not name {@code search}, so every request ends in a 500.
+ */
 @RestController
-@RequestMapping("/users")
-public class UserFilterController extends FilterBaseController<User, UUID, UserDto, UserFilter>
-    implements UserFilterApi {
+@RequiredArgsConstructor
+public class UserFilterController implements UserFilterApi {
 
   private final UserFilterService service;
 
-  public UserFilterController(UserFilterService service) {
-    super(service);
-    this.service = service;
+  @Override
+  public Response<Page<UserDto>> findAllFiltered(Pageable page, String search) {
+    Page<UserDto> found = service.search(page, search);
+    return Response.ok(found, PageMeta.of(found));
   }
 }

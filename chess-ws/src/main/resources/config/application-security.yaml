@@ -14,7 +14,7 @@ security:
     issuer: keit
     secret: ${JWT_SECRET:keit_secret}
     expiration: 600 # 10 mins
-    expiration-refresh: 900 # 15 mins
+    expiration-refresh: 2592000 # 30 days
   app-validator-filter:
     app-header-name-validation-Filter: true # habilita la validación de cabeceras
     app-header-name: 'app-called-service' # nombre de la cabecera que tiene el identificador

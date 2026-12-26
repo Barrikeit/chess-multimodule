@@ -7,7 +7,6 @@ import dev.barrikeit.model.repository.UserRepository;
 import dev.barrikeit.service.base.GenericCrudService;
 import dev.barrikeit.service.dto.UserDto;
 import dev.barrikeit.service.mapper.UserMapper;
-import dev.barrikeit.util.RandomUtil;
 import dev.barrikeit.util.TimeUtil;
 import dev.barrikeit.util.constants.ExceptionConstants;
 import dev.barrikeit.util.enums.EmailType;
@@ -71,7 +70,6 @@ public class UserCrudService extends GenericCrudService<User, UUID, UserDto> {
     user.setPassword(passwordEncoder.encode(dto.getPassword()));
     mapper.updateEntity(dto, user);
     user.getSecurity().setRegistrationDate(TimeUtil.offsetDateTimeNow());
-    user.getSecurity().setVerificationToken(RandomUtil.randomBase64(14));
 
     user = repository.save(user);
     UserDto registeredUserDto = mapper.toDto(user);

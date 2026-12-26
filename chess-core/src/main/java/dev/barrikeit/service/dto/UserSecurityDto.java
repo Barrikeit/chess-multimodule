@@ -17,8 +17,6 @@ public class UserSecurityDto extends BaseDto {
   @JsonFormat(pattern = UtilConstants.PATTERN_DATE_TIME)
   private OffsetDateTime registrationDate;
 
-  private String verificationToken;
-
   @NotNull @Builder.Default private boolean enabled = false;
 
   @NotNull @Builder.Default private Integer loginAttempts = 0;

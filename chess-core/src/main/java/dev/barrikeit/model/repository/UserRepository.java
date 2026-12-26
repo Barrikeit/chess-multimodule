@@ -23,8 +23,9 @@ public interface UserRepository extends GenericRepository<User, UUID>, FilterBas
 
   Optional<User> findByUsernameEqualsIgnoreCaseAndEmailEqualsIgnoreCase(String user, String email);
 
-  @Query("select u from User u inner join u.security s where s.verificationToken = :token")
-  Optional<User> findByVerificationToken(String token);
+  /** Locks the row, so that attempts on the same account are counted one at a time. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  Optional<User> findWithLockByUsernameEqualsIgnoreCase(String user);
 
   /** Locks the rows (always in id order, so two callers cannot deadlock) while a game is created. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)

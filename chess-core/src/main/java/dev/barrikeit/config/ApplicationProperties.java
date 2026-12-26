@@ -71,7 +71,6 @@ public class ApplicationProperties {
     private String user;
     private String pass;
     private String from;
-    private String activacionUrl;
     private Properties properties;
 
     @Getter
@@ -80,7 +79,6 @@ public class ApplicationProperties {
       private String protocol;
       private String auth;
       private String starttls;
-      private String debug;
     }
   }
 }

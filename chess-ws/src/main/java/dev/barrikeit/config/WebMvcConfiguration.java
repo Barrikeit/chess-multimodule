@@ -56,11 +56,6 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
     return new RequestMappingHandlerAdapter();
   }
 
-  @Override
-  public void configureDefaultServletHandling(DefaultServletHandlerConfigurer configurer) {
-    configurer.enable();
-  }
-
   /** LocaleConfiguration */
   @Override
   public void addInterceptors(InterceptorRegistry registry) {

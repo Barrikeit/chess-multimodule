@@ -15,7 +15,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -35,6 +34,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @ConditionalOnProperty(name = "security.enabled", havingValue = "true", matchIfMissing = true)
 @Import(SecurityExceptionHandler.class)
 public class SecurityConfiguration {
+
+  /** Matched against the end of the path, so every route has to be listed. */
+  private static final List<String> RATE_LIMITED =
+      List.of(
+          "/auth/login",
+          "/auth/register",
+          "/auth/refresh",
+          "/auth/verify",
+          "/auth/verify/resend");
 
   private final ApplicationProperties.ServerProperties serverProperties;
   private final SecurityProperties securityProperties;
@@ -91,8 +99,7 @@ public class SecurityConfiguration {
                     .requestMatchers(apiPath + "/users/**", apiPath + "/roles/**")
                     .authenticated()
                     .anyRequest()
-                    .authenticated())
-        .httpBasic(Customizer.withDefaults());
+                    .authenticated());
 
     http.addFilterBefore(rateLimitingFilter(), UsernamePasswordAuthenticationFilter.class);
     http.addFilterBefore(appHeaderValidatorFilter(), UsernamePasswordAuthenticationFilter.class);
@@ -123,14 +130,14 @@ public class SecurityConfiguration {
     SecurityProperties.RateLimitProperties rl = securityProperties.getRateLimit();
     if (rl == null) {
       return new RateLimitingFilter(
-          false, 5, 5, 1, List.of("/auth/login", "/auth/register", "/auth/refresh"));
+          false, 5, 5, 1, RATE_LIMITED);
     }
     return new RateLimitingFilter(
         rl.isEnabled(),
         rl.getCapacity(),
         rl.getRefillTokens(),
         rl.getRefillPeriodMinutes(),
-        List.of("/auth/login", "/auth/register", "/auth/refresh"));
+        RATE_LIMITED);
   }
 
   @Bean

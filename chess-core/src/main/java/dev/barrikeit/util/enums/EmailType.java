@@ -7,6 +7,7 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum EmailType {
   REGISTER_USER,
+  VERIFICATION_CODE,
   VERIFY_USER,
   UPDATED_USER,
   ENABLED_USER,

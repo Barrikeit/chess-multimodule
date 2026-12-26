@@ -32,7 +32,6 @@ public class ExceptionConstants {
   public static final String ERROR_INVALID_FILTER = "{0} no es un filtro de la búsqueda válido";
   public static final String ERROR_INVALID_SORT = "{0} no es un criterio de ordenación válido";
   // Tokens
-  public static final String ERROR_TOKEN_NOT_PRESENT = "";
   public static final String ERROR_TOKEN_INVALID = "";
   public static final String ERROR_TOKEN_EXPIRED = "";
   public static final String ERROR_TOKEN_MISMATCH = "";
@@ -44,10 +43,9 @@ public class ExceptionConstants {
   public static final String ERROR_MAX_SESSIONS_CONCURRENT_USER = "";
   public static final String ERROR_USER_BANNED = "";
   public static final String ERROR_USER_NOT_ENABLED = "";
-  public static final String ERROR_USER_NAME_ALREADY_EXISTS = "";
-  public static final String ERROR_USER_EMAIL_ALREADY_EXISTS = "";
-  public static final String ERROR_USER_DEACTIVATE_HIMSELF = "";
-  public static final String ERROR_USER_ALREADY_ENABLED = "";
+  public static final String ERROR_USER_NAME_ALREADY_EXISTS = "That username is already taken.";
+  public static final String ERROR_USER_EMAIL_ALREADY_EXISTS = "That email is already registered.";
+  public static final String ERROR_USER_DEACTIVATE_HIMSELF = "You cannot deactivate your own account.";
 
   // Chess engine / games
   public static final String ERROR_INVALID_SQUARE = "Invalid square: {0}";
@@ -68,6 +66,7 @@ public class ExceptionConstants {
   public static final String ERROR_CHALLENGE_NOT_OWNER = "Only the creator can cancel challenge {0}";
   public static final String ERROR_REMATCH_NOT_ALLOWED = "Game {0} cannot be rematched";
   public static final String ERROR_ADMIN_ONLY = "Only administrators can do this";
+  public static final String ERROR_ADMIN_ONLY_FILTER = "Only administrators can search or sort users by {0}";
   // Puzzles
   public static final String ERROR_PUZZLE_INVALID = "Invalid puzzle: {0}";
 }

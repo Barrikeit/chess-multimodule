@@ -15,7 +15,7 @@ import lombok.*;
 public class RoleDto extends BaseDto {
 
   @NotNull
-  @Size(max = 2)
+  @Size(max = 3)
   @Sanitize
   @Alphanumeric
   String code;

@@ -1,31 +1,28 @@
 package dev.barrikeit.security.auth;
 
+import dev.barrikeit.exception.NotFoundException;
 import dev.barrikeit.model.domain.Module;
 import dev.barrikeit.model.domain.Role;
 import dev.barrikeit.model.domain.User;
+import dev.barrikeit.model.domain.UserSecurity;
 import dev.barrikeit.model.repository.RoleRepository;
 import dev.barrikeit.model.repository.UserRepository;
 import dev.barrikeit.security.data.entity.BasicUserDetails;
-import dev.barrikeit.service.dto.UserDto;
-import dev.barrikeit.service.mapper.UserMapper;
-import dev.barrikeit.service.EmailService;
 import dev.barrikeit.util.RandomUtil;
 import dev.barrikeit.util.TimeUtil;
 import dev.barrikeit.util.constants.ExceptionConstants;
-import dev.barrikeit.util.enums.EmailType;
-import dev.barrikeit.exception.BadRequestException;
-import dev.barrikeit.exception.NotFoundException;
-import dev.barrikeit.exception.UnauthorizedException;
-import java.net.URLEncoder;
+import dev.barrikeit.util.enums.ErrorCode;
+import dev.barrikeit.util.exceptions.CodedException;
+import dev.barrikeit.util.exceptions.CodedException.FieldMessage;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.*;
-import java.util.Optional;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Application {@link dev.barrikeit.security.service.BasicUserDetailsService} — loads users from the
@@ -37,21 +34,24 @@ import org.springframework.stereotype.Service;
 @Service
 public class BasicUserDetailsService extends dev.barrikeit.security.service.BasicUserDetailsService {
 
+  /** A code that was just created. Only its hash is stored, so this is the only chance to send it. */
+  public record NewCode(String email, String username, String code) {}
+
+  private static final String DEFAULT_ROLE = "USR";
+  private static final int MAX_PASSWORD_BYTES = 72; // bcrypt refuses longer ones
+  private static final int MAX_CODE_ATTEMPTS = 5;
+  private static final Duration CODE_LIFETIME = Duration.ofMinutes(15);
+  private static final Duration CODE_INTERVAL = Duration.ofMinutes(1);
+
   private final UserRepository repository;
-  private final UserMapper mapper;
   private final RoleRepository roleRepository;
-  private final Optional<EmailService> emailService;
 
   public BasicUserDetailsService(
       UserRepository repository,
-      UserMapper mapper,
-      RoleRepository roleRepository,
-      Optional<EmailService> emailService) {
+      RoleRepository roleRepository) {
     super(PasswordEncoderFactories.createDelegatingPasswordEncoder());
     this.repository = repository;
-    this.mapper = mapper;
     this.roleRepository = roleRepository;
-    this.emailService = emailService;
   }
 
   @Override
@@ -69,22 +69,22 @@ public class BasicUserDetailsService extends dev.barrikeit.security.service.Basi
 
   /** Adds brute-force lockout on top of the standard credential check. */
   @Override
+  @Transactional(noRollbackFor = CodedException.class)
   public BasicUserDetails authenticate(String username, String rawPassword) {
-    User user;
-    try {
-      user = findByUsername(username);
-    } catch (NotFoundException e) {
-      throw new UnauthorizedException("exception.auth.bad-credentials");
-    }
+    User user =
+        repository
+            .findWithLockByUsernameEqualsIgnoreCase(username)
+            .orElseThrow(() -> new CodedException(ErrorCode.BAD_CREDENTIALS));
+    UserSecurity security = user.getSecurity();
     if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
       checkAttempts(user);
-      throw new UnauthorizedException("exception.auth.bad-credentials");
+      throw new CodedException(ErrorCode.BAD_CREDENTIALS);
     }
-    if (!user.getSecurity().isEnabled()) {
-      throw new UnauthorizedException("exception.auth.account-disabled");
+    if (!security.isEnabled() && !security.isEmailVerified() && !security.isBanned()) {
+      throw new CodedException(ErrorCode.ACCOUNT_NOT_VERIFIED);
     }
-    if (user.getSecurity().isBanned()) {
-      throw new UnauthorizedException("exception.auth.account-locked");
+    if (!security.isEnabled() || security.isBanned()) {
+      throw new CodedException(ErrorCode.ACCOUNT_LOCKED);
     }
     updateLoginDateAndResetAttempts(user);
     return toDetails(user);
@@ -111,81 +111,98 @@ public class BasicUserDetailsService extends dev.barrikeit.security.service.Basi
             });
   }
 
-  public String register(final UserDto dto) {
-    User user = validateUserToCreateUpdate(dto, true);
-    generateUserForCreateUpdate(dto, user);
-    user.setUsername(dto.getUsername());
-    user.setPassword(passwordEncoder.encode(dto.getPassword()));
-    mapper.updateEntity(dto, user);
-    user.getSecurity().setRegistrationDate(TimeUtil.offsetDateTimeNow());
-    user.getSecurity().setVerificationToken(RandomUtil.randomBase64(14));
-
-    user = repository.save(user);
-    UserDto registeredUserDto = mapper.toDto(user);
-    emailService.ifPresent(es -> es.sendEmail(registeredUserDto, EmailType.REGISTER_USER));
-    return URLEncoder.encode(
-        registeredUserDto.getSecurity().getVerificationToken(), StandardCharsets.UTF_8);
-  }
-
-  private User validateUserToCreateUpdate(UserDto dto, boolean isCreate) {
-    User user = validateUsername(dto, isCreate);
-    validateEmail(dto);
-    return user;
-  }
-
-  private User validateUsername(UserDto dto, boolean isCreate) {
-    User user = repository.findByUsernameEqualsIgnoreCase(dto.getUsername()).orElse(new User());
-    if (isCreate && !user.isNew()) {
-      throw new BadRequestException(
-          ExceptionConstants.ERROR_USER_NAME_ALREADY_EXISTS, dto.getUsername());
-    } else if (!isCreate && user.isNew()) {
-      throw new BadRequestException(ExceptionConstants.ERROR_NOT_FOUND, dto.getUsername());
+  /** Creates an account that cannot log in until its email is verified. Returns the code to send. */
+  @Transactional
+  public String register(final RegisterRequest request) {
+    if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+      throw new CodedException(
+          List.of(new FieldMessage("password", "Password is too long: 72 characters at most, fewer with accents or symbols like €.")));
     }
-    return user;
+    checkAvailable(request);
+    User user = new User();
+    user.setUsername(request.username());
+    user.setEmail(request.email());
+    user.setPassword(passwordEncoder.encode(request.password()));
+    user.getRoles()
+        .add(
+            roleRepository
+                .findByCode(DEFAULT_ROLE)
+                .orElseThrow(
+                    () -> new NotFoundException(ExceptionConstants.ERROR_NOT_FOUND, DEFAULT_ROLE)));
+    UserSecurity security = new UserSecurity();
+    security.setOwner(user);
+    security.setRegistrationDate(TimeUtil.offsetDateTimeNow());
+    user.setSecurity(security);
+    String code = newCode(security);
+    repository.saveAndFlush(user);
+    return code;
   }
 
-  private void validateEmail(UserDto dto) {
-    if (repository.findByEmailEqualsIgnoreCase(dto.getEmail()).isPresent()) {
-      throw new BadRequestException(
-          ExceptionConstants.ERROR_USER_EMAIL_ALREADY_EXISTS, dto.getEmail());
+  public void checkAvailable(final RegisterRequest request) {
+    if (repository.findByUsernameEqualsIgnoreCase(request.username()).isPresent()) {
+      throw new CodedException(ErrorCode.USERNAME_TAKEN);
+    }
+    if (repository.findByEmailEqualsIgnoreCase(request.email()).isPresent()) {
+      throw new CodedException(ErrorCode.EMAIL_TAKEN);
     }
   }
 
-  private void generateUserForCreateUpdate(UserDto dto, User user) {
-    validateRoles(dto, user);
-    // añadir otras validaciones si fuera necesario
-  }
-
-  private void validateRoles(UserDto dto, User user) {
-    if (!dto.getRoles().isEmpty()) {
-      Set<Role> roles =
-          dto.getRoles().stream()
-              .map(
-                  role ->
-                      roleRepository
-                          .findByCode(role.getCode())
-                          .orElseThrow(
-                              () ->
-                                  new NotFoundException(ExceptionConstants.ERROR_NOT_FOUND, role)))
-              .collect(Collectors.toSet());
-      user.getRoles().clear();
-      user.getRoles().addAll(roles);
-    }
-  }
-
-  public void verify(final String verificationToken) {
-    User registeredUser =
+  /** Every failure gives the same answer, so that it tells nothing about the account. */
+  @Transactional(noRollbackFor = CodedException.class)
+  public void verify(final String username, final String code) {
+    UserSecurity security =
         repository
-            .findByVerificationToken(verificationToken)
-            .orElseThrow(
-                () -> new NotFoundException(ExceptionConstants.ERROR_NOT_FOUND, verificationToken));
-    if (registeredUser.getSecurity().isEnabled()) {
-      throw new BadRequestException(ExceptionConstants.ERROR_USER_ALREADY_ENABLED);
-    } else {
-      registeredUser.getSecurity().setVerificationToken(null);
-      registeredUser.getSecurity().setEnabled(true);
-      repository.save(registeredUser);
+            .findWithLockByUsernameEqualsIgnoreCase(username)
+            .map(User::getSecurity)
+            .filter(this::hasUsableCode)
+            .orElseThrow(() -> new CodedException(ErrorCode.INVALID_CODE));
+    if (!passwordEncoder.matches(code, security.getVerificationCodeHash())) {
+      security.setVerificationAttempts(security.getVerificationAttempts() + 1);
+      throw new CodedException(ErrorCode.INVALID_CODE);
     }
+    security.setVerificationCodeHash(null);
+    security.setVerificationSentAt(null);
+    security.setVerificationAttempts(0);
+    security.setEmailVerified(true);
+    security.setEnabled(true);
+  }
+
+  private boolean hasUsableCode(UserSecurity security) {
+    return security.getVerificationCodeHash() != null
+        && security.getVerificationAttempts() < MAX_CODE_ATTEMPTS
+        && security
+            .getVerificationSentAt()
+            .plus(CODE_LIFETIME)
+            .isAfter(TimeUtil.offsetDateTimeNow());
+  }
+
+  /** Replaces the code of an account that needs one, at most once a minute. */
+  @Transactional
+  public Optional<NewCode> renewCode(final String username) {
+    return repository
+        .findWithLockByUsernameEqualsIgnoreCase(username)
+        .filter(user -> needsCode(user.getSecurity()))
+        .map(
+            user ->
+                new NewCode(user.getEmail(), user.getUsername(), newCode(user.getSecurity())));
+  }
+
+  private boolean needsCode(UserSecurity security) {
+    return !security.isEnabled()
+        && !security.isEmailVerified()
+        && (security.getVerificationSentAt() == null
+            || !security
+                .getVerificationSentAt()
+                .plus(CODE_INTERVAL)
+                .isAfter(TimeUtil.offsetDateTimeNow()));
+  }
+
+  private String newCode(UserSecurity security) {
+    String code = RandomUtil.randomNumericCode(6);
+    security.setVerificationCodeHash(passwordEncoder.encode(code));
+    security.setVerificationSentAt(TimeUtil.offsetDateTimeNow());
+    security.setVerificationAttempts(0);
+    return code;
   }
 
   public void checkAttempts(final User user) {

@@ -2,8 +2,6 @@ package dev.barrikeit.security.auth;
 
 import dev.barrikeit.rest.Response;
 import dev.barrikeit.security.rest.dto.JwtDto;
-import dev.barrikeit.security.rest.dto.LoginDto;
-import dev.barrikeit.security.rest.dto.RegisterDto;
 import dev.barrikeit.security.util.JwtConstants;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -23,17 +21,24 @@ public interface AuthApi {
   @Operation(summary = "Register a new user")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Registered successfully",
-          content = @Content(schema = @Schema(implementation = String.class)))
+          content = @Content)
   })
   @PostMapping("/register")
-  Response<String> register(@RequestBody @Valid RegisterDto registerDto);
+  Response<Void> register(@RequestBody @Valid RegisterRequest request);
 
-  @Operation(summary = "Verify email using token")
+  @Operation(summary = "Verify email using the code sent to it")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Verified successfully")
   })
-  @PutMapping("/verify")
-  Response<Void> verify(@RequestParam("t") String token);
+  @PostMapping("/verify")
+  Response<Void> verify(@RequestBody @Valid VerifyRequest request);
+
+  @Operation(summary = "Send a new verification code. The answer is the same if there is nothing to send")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Request accepted")
+  })
+  @PostMapping("/verify/resend")
+  Response<Void> resendCode(@RequestBody @Valid ResendCodeRequest request);
 
   @Operation(summary = "Login and obtain JWT tokens")
   @ApiResponses({
@@ -41,25 +46,26 @@ public interface AuthApi {
           content = @Content(schema = @Schema(implementation = JwtDto.class)))
   })
   @PostMapping("/login")
-  Response<JwtDto> login(@RequestBody @Valid LoginDto loginDto);
+  Response<JwtDto> login(@RequestBody @Valid LoginRequest request);
 
-  @Operation(summary = "Refresh access token using refresh token", security = {@SecurityRequirement(name = "bearerAuth")})
+  @Operation(summary = "Refresh access token using refresh token")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Refreshed",
           content = @Content(schema = @Schema(implementation = JwtDto.class)))
   })
   @PostMapping("/refresh")
   Response<JwtDto> refresh(
-      HttpServletRequest request,
       @Parameter(description = "Refresh token", required = true)
-      @RequestHeader(name = JwtConstants.JWT_REFRESH) String refreshToken);
+      @RequestHeader(name = JwtConstants.JWT_REFRESH, required = false) String refreshToken);
 
   @Operation(summary = "Logout current session", security = {@SecurityRequirement(name = "bearerAuth")})
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Logged out")
   })
   @PostMapping("/logout")
-  Response<Void> logout(HttpServletRequest request);
+  Response<Void> logout(
+      HttpServletRequest request,
+      @RequestHeader(name = JwtConstants.JWT_REFRESH, required = false) String refreshToken);
 
   @Operation(summary = "Check current session and return user info", security = {@SecurityRequirement(name = "bearerAuth")})
   @ApiResponses({

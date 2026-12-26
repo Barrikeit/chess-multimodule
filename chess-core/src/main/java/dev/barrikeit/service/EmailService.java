@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -24,22 +25,39 @@ public class EmailService {
   }
 
   public void sendEmail(UserDto user, EmailType emailType, String subject, String body) {
+    send(user.getEmail(), emailType, subject, body);
+  }
+
+  @Async
+  public void sendVerificationCode(String email, String username, String code) {
+    send(
+        email,
+        EmailType.VERIFICATION_CODE,
+        subject(EmailType.VERIFICATION_CODE),
+        String.format(
+            "Hello %s,%n%nYour verification code is %s. It is valid for 15 minutes.%n%nRegards",
+            username, code));
+  }
+
+  private void send(String email, EmailType emailType, String subject, String body) {
     try {
       SimpleMailMessage message = new SimpleMailMessage();
       message.setFrom(mailProperties.getFrom());
-      message.setTo(user.getEmail());
+      message.setTo(email);
       message.setSubject(subject);
       message.setText(body);
       mailSender.send(message);
-      log.info("Email [{}] sent to {}", emailType, user.getEmail());
+      log.info("Email [{}] sent", emailType);
     } catch (Exception e) {
-      log.error("Failed to send email [{}] to {}: {}", emailType, user.getEmail(), e.getMessage());
+      // The message of a mail exception can contain the address
+      log.error("Failed to send email [{}]: {}", emailType, e.getClass().getSimpleName());
     }
   }
 
   private String subject(EmailType type) {
     return switch (type) {
       case REGISTER_USER -> "Account Registration";
+      case VERIFICATION_CODE -> "Verification Code";
       case VERIFY_USER   -> "Account Verified";
       case UPDATED_USER  -> "Account Updated";
       case ENABLED_USER  -> "Account Enabled";
@@ -51,12 +69,11 @@ public class EmailService {
 
   private String body(UserDto user, EmailType type) {
     String username = user.getUsername();
-    String baseUrl = mailProperties.getActivacionUrl();
-    String token = (user.getSecurity() != null) ? user.getSecurity().getVerificationToken() : "";
     return switch (type) {
       case REGISTER_USER -> String.format(
-          "Hello %s,%n%nYour account has been created. Please verify your email:%n%s/auth/verify?token=%s%n%nRegards",
-          username, baseUrl, token);
+          "Hello %s,%n%nYour account has been created. Log in to the app to verify your email.%n%nRegards",
+          username);
+      case VERIFICATION_CODE -> throw new IllegalArgumentException("Use sendVerificationCode");
       case VERIFY_USER -> String.format(
           "Hello %s,%n%nYour account has been successfully verified.%n%nRegards", username);
       case UPDATED_USER -> String.format(
